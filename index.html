@@ -1,0 +1,1450 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Azahar</title>
+  <meta name="description" content="Tu biblioteca de música personal">
+  <meta name="theme-color" content="#070707">
+  <meta name="color-scheme" content="dark">
+  <meta name="mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-title" content="Azahar">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" sizes="192x192" href="icon-192.png">
+  <link rel="apple-touch-icon" href="apple-touch-icon.png">
+  <style>
+    :root {
+      --fondo: #070707;
+      --texto: #f5f5f5;
+      --suave: #c2c2c4;
+      --acento: #b9f3c9;
+      --cristal: rgb(38 38 40 / .62);
+      --capa: rgb(255 255 255 / .07);
+      --capa-activa: rgb(255 255 255 / .13);
+      --borde: rgb(255 255 255 / .1);
+      --velo: .55;
+      --imagen: none;
+      color-scheme: dark;
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+    }
+
+    [hidden] {
+      display: none !important;
+    }
+
+    body {
+      min-height: 100dvh;
+      background: var(--fondo);
+      color: var(--texto);
+      font: 1rem/1.4 system-ui, sans-serif;
+      -webkit-text-size-adjust: 100%;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    button,
+    input {
+      border: 0;
+      background: none;
+      color: inherit;
+      font: inherit;
+    }
+
+    button {
+      padding: 0;
+      cursor: pointer;
+      touch-action: manipulation;
+    }
+
+    button:disabled {
+      opacity: .5;
+      cursor: default;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    ul {
+      padding: 0;
+      list-style: none;
+    }
+
+    :focus-visible {
+      outline: 2px solid var(--texto);
+      outline-offset: 2px;
+    }
+
+    svg {
+      display: block;
+      flex: none;
+      width: 22px;
+      height: 22px;
+      fill: none;
+      stroke: currentColor;
+      stroke-width: 1.75;
+      stroke-linecap: round;
+      stroke-linejoin: round;
+    }
+
+    .relleno {
+      fill: currentColor;
+    }
+
+    .corte {
+      display: block;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .oculto {
+      position: absolute;
+      width: 1px;
+      height: 1px;
+      overflow: hidden;
+      clip-path: inset(50%);
+    }
+
+    .fondo {
+      position: fixed;
+      inset: 0;
+      z-index: -1;
+      overflow: hidden;
+      background: var(--fondo);
+    }
+
+    .escena {
+      position: absolute;
+      inset: 0;
+      background: var(--imagen) center / cover;
+    }
+
+    .escena img {
+      display: none;
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+    }
+
+    #fondo-portada {
+      filter: blur(70px) saturate(1.3);
+      transform: scale(1.4);
+    }
+
+    .fondo::after {
+      position: absolute;
+      inset: 0;
+      background: linear-gradient(rgb(5 5 6 / var(--velo)), rgb(5 5 6 / calc(var(--velo) + .15)));
+      content: "";
+    }
+
+    body:has(#fondo-onix:checked) {
+      --imagen: url("fondos/onix.webp");
+    }
+
+    body:has(#fondo-seda:checked) {
+      --imagen: url("fondos/seda.webp");
+    }
+
+    body:has(#fondo-aurora:checked) {
+      --imagen: url("fondos/aurora.webp");
+    }
+
+    body:has(#fondo-cumbres:checked) {
+      --imagen: url("fondos/cumbres.webp");
+    }
+
+    body:has(#fondo-levante:checked) {
+      --imagen: url("fondos/levante.webp");
+    }
+
+    body:has(#fondo-cosmos:checked) {
+      --imagen: url("fondos/cosmos.webp");
+    }
+
+    body:has(#fondo-cancion:checked) {
+      --imagen: radial-gradient(90% 60% at 10% 0, #1d4a45, transparent), radial-gradient(80% 60% at 100% 15%, #27324f, transparent);
+    }
+
+    body:has(#fondo-negro:checked) {
+      --imagen: none;
+    }
+
+    body:has(#fondo-cancion:checked) #fondo-portada,
+    body:has(#fondo-foto:checked) #fondo-propio {
+      display: block;
+    }
+
+    body:has(#brillo-oscuro:checked) {
+      --velo: .72;
+    }
+
+    body:has(#brillo-vivo:checked) {
+      --velo: .38;
+    }
+
+    body:has(#brillo-vivo:checked) :is(.detalle, .resumen, .estado, .vacio, h1, h2) {
+      text-shadow: 0 0 10px rgb(0 0 0 / .8);
+    }
+
+    body:has(#ajuste-desenfoque:checked) .escena {
+      inset: -60px;
+      filter: blur(24px);
+    }
+
+    body:has(#ajuste-movimiento:checked) .escena {
+      animation: deriva 50s ease-in-out infinite alternate;
+    }
+
+    @keyframes deriva {
+      from {
+        transform: scale(1.04);
+      }
+
+      to {
+        transform: scale(1.18) translate(-2.5%, 2%);
+      }
+    }
+
+    body:has(#acento-menta:checked) {
+      --acento: #b9f3c9;
+    }
+
+    body:has(#acento-blanco:checked) {
+      --acento: #ffffff;
+    }
+
+    body:has(#acento-cielo:checked) {
+      --acento: #a9d6ff;
+    }
+
+    body:has(#acento-lila:checked) {
+      --acento: #d6c2ff;
+    }
+
+    body:has(#acento-coral:checked) {
+      --acento: #ffb4a2;
+    }
+
+    body:has(#acento-ambar:checked) {
+      --acento: #ffd884;
+    }
+
+    .cristal {
+      border: 1px solid var(--borde);
+      background: var(--cristal);
+      box-shadow: inset 0 1px 0 rgb(255 255 255 / .08), 0 12px 32px rgb(0 0 0 / .35);
+      -webkit-backdrop-filter: blur(28px) saturate(1.6);
+      backdrop-filter: blur(28px) saturate(1.6);
+    }
+
+    .portada {
+      display: block;
+      flex: none;
+      border-radius: 8px;
+      background: var(--capa);
+      object-fit: cover;
+    }
+
+    .icono {
+      display: grid;
+      flex: none;
+      place-items: center;
+      width: 44px;
+      height: 44px;
+      border-radius: 50%;
+      color: var(--suave);
+    }
+
+    .play {
+      background: var(--texto);
+      color: #0a0a0a;
+    }
+
+    .boton {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      min-height: 44px;
+      padding: 0 20px;
+      border-radius: 22px;
+      background: var(--capa-activa);
+      font-weight: 500;
+      white-space: nowrap;
+    }
+
+    .boton svg {
+      width: 18px;
+      height: 18px;
+    }
+
+    .boton.principal {
+      background: var(--texto);
+      color: #0a0a0a;
+      font-weight: 600;
+    }
+
+    .campo {
+      display: flex;
+      align-items: center;
+      flex: 1;
+      gap: 10px;
+      min-width: 0;
+      min-height: 48px;
+      padding: 0 16px;
+      border: 1px solid var(--borde);
+      border-radius: 24px;
+      background: var(--capa);
+    }
+
+    .campo:focus-within {
+      border-color: var(--texto);
+    }
+
+    .campo svg {
+      width: 18px;
+      height: 18px;
+      color: var(--suave);
+    }
+
+    .campo input {
+      width: 100%;
+      min-width: 0;
+      height: 46px;
+      outline: 0;
+    }
+
+    .campo input::placeholder {
+      color: var(--suave);
+      opacity: 1;
+    }
+
+    .inferior {
+      position: fixed;
+      right: 12px;
+      bottom: calc(10px + env(safe-area-inset-bottom));
+      left: 12px;
+      z-index: 1;
+      display: grid;
+      gap: 8px;
+    }
+
+    .menu {
+      display: grid;
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      padding: 5px;
+      border-radius: 26px;
+    }
+
+    .menu a {
+      display: grid;
+      justify-items: center;
+      gap: 3px;
+      padding: 7px 0 6px;
+      border-radius: 20px;
+      color: var(--suave);
+      font-size: .6875rem;
+    }
+
+    .pantalla {
+      display: none;
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: calc(28px + env(safe-area-inset-top)) 16px calc(180px + env(safe-area-inset-bottom));
+    }
+
+    .pantalla:target,
+    body:not(:has(:target)) #inicio {
+      display: block;
+    }
+
+    body:not(:has(:target)) .ir-inicio,
+    body:has(#inicio:target) .ir-inicio,
+    body:has(#buscador:target) .ir-buscador,
+    body:has(#biblioteca:target) .ir-biblioteca,
+    body:has(#gustadas:target) .ir-gustadas,
+    body:has(#ajustes:target) .ir-ajustes {
+      background: var(--capa-activa);
+      color: var(--texto);
+    }
+
+    h1 {
+      font-size: 2.125rem;
+      font-weight: 700;
+      line-height: 1.15;
+      letter-spacing: -.03em;
+    }
+
+    h2 {
+      font-size: 1.125rem;
+      font-weight: 600;
+    }
+
+    .resumen {
+      margin-top: 6px;
+      color: #c8c8c8;
+      font-size: .9375rem;
+    }
+
+    .bloque {
+      margin-top: 32px;
+    }
+
+    .bloque > h2 {
+      margin-bottom: 12px;
+    }
+
+    .accesos {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 10px;
+      margin-top: 24px;
+    }
+
+    .accesos a {
+      display: grid;
+      gap: 20px;
+      padding: 16px;
+      border: 1px solid var(--borde);
+      border-radius: 20px;
+      background: var(--capa);
+      font-weight: 600;
+    }
+
+    .accesos small {
+      display: block;
+      color: var(--suave);
+      font-size: .8125rem;
+      font-weight: 400;
+    }
+
+    .carrusel {
+      display: flex;
+      gap: 14px;
+      margin: 0 -16px;
+      padding: 2px 16px;
+      overflow-x: auto;
+      scroll-padding: 16px;
+      scroll-snap-type: x proximity;
+      scrollbar-width: none;
+    }
+
+    .carrusel:empty {
+      display: none;
+    }
+
+    .tarjeta {
+      flex: none;
+      width: 136px;
+      scroll-snap-align: start;
+    }
+
+    .tarjeta .reproducir {
+      display: block;
+      width: 100%;
+      border-radius: 14px;
+      text-align: left;
+    }
+
+    .tarjeta .portada {
+      width: 136px;
+      height: 136px;
+      margin-bottom: 8px;
+      border-radius: 14px;
+    }
+
+    .titulo {
+      font-weight: 500;
+    }
+
+    .detalle {
+      color: var(--suave);
+      font-size: .8125rem;
+    }
+
+    .titular {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .aviso {
+      position: fixed;
+      bottom: calc(158px + env(safe-area-inset-bottom));
+      left: 50%;
+      z-index: 3;
+      width: max-content;
+      max-width: calc(100vw - 32px);
+      padding: 12px 18px;
+      border-radius: 20px;
+      background: rgb(38 38 40 / .85);
+      font-size: .9375rem;
+      transform: translateX(-50%);
+    }
+
+    body:has(.reproductor:target) .aviso {
+      top: calc(12px + env(safe-area-inset-top));
+      bottom: auto;
+    }
+
+    [data-modo="una"] {
+      position: relative;
+    }
+
+    [data-modo="una"]::after {
+      position: absolute;
+      top: 4px;
+      right: 6px;
+      font-size: .6875rem;
+      font-weight: 700;
+      content: "1";
+    }
+
+    .acciones {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 10px;
+      margin: 24px 0 16px;
+    }
+
+    .acciones .icono {
+      background: var(--capa-activa);
+      color: var(--texto);
+    }
+
+    .acciones .campo {
+      flex-basis: 100%;
+    }
+
+    .filtros {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 8px;
+    }
+
+    .filtros label {
+      position: relative;
+      display: grid;
+      place-items: center;
+      min-height: 44px;
+      cursor: pointer;
+    }
+
+    .filtros input {
+      position: absolute;
+      opacity: 0;
+    }
+
+    .filtros span {
+      padding: 6px 14px;
+      border-radius: 16px;
+      background: var(--capa);
+      color: var(--suave);
+      font-size: .875rem;
+    }
+
+    .filtros input:checked + span {
+      background: var(--texto);
+      color: #0a0a0a;
+    }
+
+    .filtros input:focus-visible + span {
+      outline: 2px solid var(--texto);
+      outline-offset: 2px;
+    }
+
+    #biblioteca:has(#filtro-descargadas:checked) .fila:not(.descargada) {
+      display: none;
+    }
+
+    .estado {
+      color: var(--suave);
+      font-size: .8125rem;
+    }
+
+    .estado:not(:empty) {
+      margin-bottom: 8px;
+    }
+
+    .login {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      margin-top: 24px;
+      padding: 20px;
+      border-radius: 24px;
+    }
+
+    .login p {
+      margin-top: 2px;
+      color: var(--suave);
+      font-size: .875rem;
+    }
+
+    .fila {
+      display: flex;
+      align-items: center;
+      min-height: 64px;
+      margin: 0 -8px;
+      padding: 0 8px;
+      border-radius: 14px;
+    }
+
+    .fila .reproducir,
+    .fila .info {
+      display: flex;
+      align-items: center;
+      flex: 1;
+      gap: 12px;
+      min-width: 0;
+      min-height: 52px;
+      border-radius: 8px;
+      text-align: left;
+    }
+
+    .fila .portada {
+      width: 48px;
+      height: 48px;
+    }
+
+    .datos {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .duracion {
+      display: none;
+      padding: 0 12px;
+      color: var(--suave);
+      font-size: .875rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .activa .titulo,
+    .descargada .descargar,
+    .marcado,
+    .gustar[aria-pressed="true"] {
+      color: var(--acento);
+    }
+
+    .gustar[aria-pressed="true"] svg {
+      fill: currentColor;
+    }
+
+    .descargar .hecho,
+    .descargada .descargar .pendiente {
+      display: none;
+    }
+
+    .descargada .descargar .hecho {
+      display: block;
+    }
+
+    .vacio {
+      display: none;
+      padding: 32px 0;
+      color: var(--suave);
+    }
+
+    ul:empty + .vacio {
+      display: block;
+    }
+
+    .busqueda {
+      display: flex;
+      gap: 8px;
+      margin: 20px 0;
+    }
+
+    .busqueda .boton {
+      min-height: 48px;
+      border-radius: 24px;
+    }
+
+    .grupo {
+      padding: 0 16px;
+      border: 1px solid var(--borde);
+      border-radius: 20px;
+      background: var(--capa);
+    }
+
+    .ajuste {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      min-height: 68px;
+      padding: 12px 0;
+    }
+
+    .ajuste + .ajuste {
+      border-top: 1px solid var(--borde);
+    }
+
+    .ajuste small {
+      display: block;
+      margin-top: 2px;
+      color: var(--suave);
+      font-size: .8125rem;
+    }
+
+    .fondos {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+    }
+
+    .muestra {
+      position: relative;
+      display: grid;
+      gap: 6px;
+      font-size: .8125rem;
+      text-align: center;
+      cursor: pointer;
+    }
+
+    .muestra input {
+      position: absolute;
+      opacity: 0;
+    }
+
+    .muestra span {
+      display: grid;
+      place-items: center;
+      aspect-ratio: 4 / 5;
+      border: 1px solid var(--borde);
+      border-radius: 18px;
+      background: #0a0a0a center / cover;
+    }
+
+    .muestra input:checked + span {
+      outline: 2px solid var(--texto);
+      outline-offset: 3px;
+    }
+
+    .muestra input:focus-visible + span {
+      outline: 3px solid var(--acento);
+      outline-offset: 3px;
+    }
+
+    .opciones {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: flex-end;
+    }
+
+    .opciones label {
+      position: relative;
+      display: grid;
+      place-items: center;
+      min-width: 44px;
+      min-height: 44px;
+      cursor: pointer;
+    }
+
+    .opciones input {
+      position: absolute;
+      opacity: 0;
+    }
+
+    .opciones span {
+      padding: 6px 12px;
+      border-radius: 16px;
+      color: var(--suave);
+      font-size: .875rem;
+    }
+
+    .opciones input:checked + span {
+      background: var(--texto);
+      color: #0a0a0a;
+    }
+
+    .opciones .color {
+      width: 26px;
+      height: 26px;
+      padding: 0;
+      border-radius: 50%;
+      background: var(--color) !important;
+    }
+
+    .opciones input:checked + .color {
+      outline: 2px solid var(--texto);
+      outline-offset: 3px;
+    }
+
+    .opciones input:focus-visible + span {
+      outline: 2px solid var(--acento);
+      outline-offset: 3px;
+    }
+
+    .apilado {
+      flex-wrap: wrap;
+      gap: 4px 16px;
+    }
+
+    .interruptor {
+      position: relative;
+      flex: none;
+      width: 50px;
+      height: 30px;
+      margin: 0;
+      appearance: none;
+      border-radius: 15px;
+      background: #5c5c5c;
+      cursor: pointer;
+      transition: background .2s;
+    }
+
+    .interruptor::before {
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 24px;
+      height: 24px;
+      border-radius: 50%;
+      background: #fff;
+      content: "";
+      transition: transform .2s;
+    }
+
+    .interruptor:checked {
+      background: var(--acento);
+    }
+
+    .interruptor:checked::before {
+      background: #0a0a0a;
+      transform: translateX(20px);
+    }
+
+    input[type="range"] {
+      --avance: 0%;
+      width: 100%;
+      height: 24px;
+      margin: 0;
+      appearance: none;
+      cursor: pointer;
+    }
+
+    input[type="range"]::-webkit-slider-runnable-track {
+      height: 4px;
+      border-radius: 2px;
+      background: linear-gradient(90deg, var(--acento) var(--avance), rgb(255 255 255 / .22) var(--avance));
+    }
+
+    input[type="range"]::-moz-range-track {
+      height: 4px;
+      border-radius: 2px;
+      background: linear-gradient(90deg, var(--acento) var(--avance), rgb(255 255 255 / .22) var(--avance));
+    }
+
+    input[type="range"]::-webkit-slider-thumb {
+      width: 12px;
+      height: 12px;
+      margin-top: -4px;
+      appearance: none;
+      border-radius: 50%;
+      background: var(--texto);
+    }
+
+    input[type="range"]::-moz-range-thumb {
+      width: 12px;
+      height: 12px;
+      border: 0;
+      border-radius: 50%;
+      background: var(--texto);
+    }
+
+    .barra {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 4px;
+      min-width: 0;
+      padding: 7px;
+      border-radius: 24px;
+    }
+
+    .actual {
+      display: flex;
+      align-items: center;
+      flex: 1;
+      gap: 12px;
+      min-width: 0;
+      min-height: 44px;
+      padding-left: 2px;
+      border-radius: 16px;
+    }
+
+    .actual .portada {
+      width: 44px;
+      height: 44px;
+      border-radius: 14px;
+    }
+
+    .actual .datos:first-child {
+      padding-left: 10px;
+    }
+
+    .botones {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+    }
+
+    .pausa,
+    .sonando .reanudar {
+      display: none;
+    }
+
+    .sonando .pausa {
+      display: block;
+    }
+
+    .barra .extra,
+    .barra .tiempo {
+      display: none;
+    }
+
+    .tiempo {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--suave);
+      font-size: .75rem;
+      font-variant-numeric: tabular-nums;
+    }
+
+    .reproductor {
+      position: fixed;
+      inset: 0;
+      z-index: 2;
+      display: none;
+      grid-template-rows: auto minmax(0, 1fr) auto;
+      gap: 20px;
+      padding: calc(12px + env(safe-area-inset-top)) 16px calc(20px + env(safe-area-inset-bottom));
+    }
+
+    .reproductor:target {
+      display: grid;
+    }
+
+    body:has(.reproductor:target) .inferior {
+      display: none;
+    }
+
+    .reproductor header {
+      display: grid;
+      grid-template-columns: 44px 1fr 44px;
+      align-items: center;
+      font-size: .875rem;
+      text-align: center;
+    }
+
+    .reproductor header .icono {
+      color: var(--texto);
+    }
+
+    .grande {
+      display: grid;
+      place-items: center;
+      min-height: 0;
+      container-type: size;
+    }
+
+    .grande .portada {
+      width: min(92cqw, 100cqh, 440px);
+      height: min(92cqw, 100cqh, 440px);
+      border-radius: 24px;
+      box-shadow: 0 24px 60px rgb(0 0 0 / .45);
+    }
+
+    .panel {
+      display: grid;
+      gap: 14px;
+      width: 100%;
+      max-width: 480px;
+      margin: 0 auto;
+      padding: 20px;
+      border-radius: 32px;
+    }
+
+    .cancion {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .cancion > div {
+      min-width: 0;
+    }
+
+    .panel h2 {
+      font-size: 1.375rem;
+      letter-spacing: -.02em;
+    }
+
+    .panel .tiempo {
+      display: grid;
+      grid-template-columns: 1fr auto;
+      gap: 0;
+    }
+
+    .panel .tiempo input {
+      grid-column: 1 / 3;
+      grid-row: 1;
+    }
+
+    .panel .botones {
+      justify-content: space-between;
+    }
+
+    .panel .play {
+      width: 64px;
+      height: 64px;
+    }
+
+    .panel .play svg {
+      width: 28px;
+      height: 28px;
+    }
+
+    @media (hover: hover) {
+      .fila:hover,
+      .accesos a:hover {
+        background: var(--capa-activa);
+      }
+
+      .icono:not(.play, .marcado):hover,
+      .menu a:hover {
+        color: var(--texto);
+      }
+    }
+
+    @media (prefers-reduced-transparency: reduce) {
+      .cristal {
+        background: #1c1c1e;
+        -webkit-backdrop-filter: none;
+        backdrop-filter: none;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      * {
+        animation: none !important;
+        transition: none !important;
+      }
+    }
+
+    @media (min-width: 800px) {
+      .menu {
+        position: fixed;
+        top: 16px;
+        bottom: 16px;
+        left: 16px;
+        grid-template-columns: 1fr;
+        align-content: center;
+        gap: 6px;
+        width: 84px;
+        padding: 8px;
+      }
+
+      .menu a {
+        padding: 10px 0 9px;
+      }
+
+      .aviso {
+        bottom: 116px;
+      }
+
+      .inferior {
+        right: 16px;
+        bottom: 16px;
+        left: 116px;
+      }
+
+      main {
+        padding-left: 100px;
+      }
+
+      .pantalla {
+        padding: 48px 40px 140px;
+      }
+
+      h1 {
+        font-size: 3rem;
+      }
+
+      .accesos {
+        max-width: 520px;
+      }
+
+      .carrusel {
+        gap: 20px;
+        margin: 0;
+        padding: 2px;
+      }
+
+      .tarjeta,
+      .tarjeta .portada {
+        width: 168px;
+      }
+
+      .tarjeta .portada {
+        height: 168px;
+      }
+
+      .acciones .campo {
+        flex: 0 1 280px;
+        margin-left: auto;
+      }
+
+      .duracion {
+        display: block;
+      }
+
+      .fondos {
+        grid-template-columns: repeat(5, minmax(0, 1fr));
+      }
+
+      .busqueda,
+      #ajustes .bloque {
+        max-width: 680px;
+      }
+
+      .barra {
+        display: grid;
+        grid-template-columns: minmax(0, 1fr) minmax(0, 1.3fr) minmax(0, 1fr);
+        gap: 24px;
+        padding: 8px 14px;
+        border-radius: 28px;
+      }
+
+      .barra .tiempo {
+        display: flex;
+      }
+
+      .barra .icono.extra {
+        display: grid;
+      }
+
+      .barra .volumen {
+        display: flex;
+        align-items: center;
+        justify-content: flex-end;
+        gap: 8px;
+        color: var(--suave);
+      }
+
+      .volumen input {
+        max-width: 110px;
+      }
+    }
+  </style>
+</head>
+<body>
+  <svg hidden>
+    <symbol id="i-play" viewBox="0 0 24 24"><path class="relleno" d="M8 5.500v13l10-6.500z"/></symbol>
+    <symbol id="i-pausa" viewBox="0 0 24 24"><path d="M8.5 7v10M15.5 7v10" stroke-width="3.5"/></symbol>
+    <symbol id="i-anterior" viewBox="0 0 24 24"><path class="relleno" d="M18 7v10l-8-5z"/><path d="M6.5 7v10"/></symbol>
+    <symbol id="i-siguiente" viewBox="0 0 24 24"><path class="relleno" d="M6 7v10l8-5z"/><path d="M17.5 7v10"/></symbol>
+    <symbol id="i-aleatorio" viewBox="0 0 24 24"><path d="M3 7h3c5 0 6 10 11 10h4M3 17h3c2 0 3.3-1.5 4.3-3.300M13.5 8.500C14.4 7.6 15.5 7 17 7h4M18 4l3 3-3 3M18 14l3 3-3 3"/></symbol>
+    <symbol id="i-repetir" viewBox="0 0 24 24"><path d="M4 12V9a3 3 0 0 1 3-3h12M16 3l3 3-3 3M20 12v3a3 3 0 0 1-3 3H5M8 21l-3-3 3-3"/></symbol>
+    <symbol id="i-inicio" viewBox="0 0 24 24"><path d="M4 11l8-7 8 7v8a1 1 0 0 1-1 1H5a1 1 0 0 1-1-1z"/></symbol>
+    <symbol id="i-buscar" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6.5"/><path d="m20 20-4-4"/></symbol>
+    <symbol id="i-biblioteca" viewBox="0 0 24 24"><path d="M5 5v14M10 5v14M15 5.500l4 13"/></symbol>
+    <symbol id="i-corazon" viewBox="0 0 24 24"><path d="M12 20s-7.5-4.6-7.5-10A4.2 4.2 0 0 1 12 7.5 4.2 4.2 0 0 1 19.5 10c0 5.4-7.5 10-7.5 10z"/></symbol>
+    <symbol id="i-ajustes" viewBox="0 0 24 24"><path d="M4 8h8M18 8h2M4 16h2M12 16h8"/><circle cx="15" cy="8" r="2.5"/><circle cx="9" cy="16" r="2.5"/></symbol>
+    <symbol id="i-descargar" viewBox="0 0 24 24"><path d="M12 5v10M8 11l4 4 4-4M6 19h12"/></symbol>
+    <symbol id="i-hecho" viewBox="0 0 24 24"><path d="m6 12.5 4 4 8-9"/></symbol>
+    <symbol id="i-mas" viewBox="0 0 24 24"><path d="M12 6v12M6 12h12"/></symbol>
+    <symbol id="i-actualizar" viewBox="0 0 24 24"><path d="M20 11a8 8 0 1 0-2 6M20 5v6h-6"/></symbol>
+    <symbol id="i-volumen" viewBox="0 0 24 24"><path d="M4 9.500v5h4l5 4v-13l-5 4zM17 9a4 4 0 0 1 0 6"/></symbol>
+    <symbol id="i-abrir" viewBox="0 0 24 24"><path d="M14 5h5v5M10 19H5v-5M19 5l-6 6M5 19l6-6"/></symbol>
+    <symbol id="i-papelera" viewBox="0 0 24 24"><path d="M5 7h14M10 7V4.5h4V7M7 7l1 12.5h8L17 7"/></symbol>
+    <symbol id="i-cerrar" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+    <symbol id="i-nota" viewBox="0 0 24 24"><path d="M9 18V6l10-2v12"/><circle cx="6.5" cy="18" r="2.5"/><circle cx="16.5" cy="16" r="2.5"/></symbol>
+  </svg>
+
+  <div class="fondo" aria-hidden="true">
+    <div class="escena">
+      <img id="fondo-portada" alt="" hidden>
+      <img id="fondo-propio" alt="" hidden>
+    </div>
+  </div>
+
+  <main>
+    <section id="inicio" class="pantalla" aria-labelledby="inicio-titulo">
+      <h1 id="inicio-titulo">Inicio</h1>
+
+      <div id="login" class="login cristal">
+        <div>
+          <h2 id="login-titulo">Conecta tu Drive</h2>
+          <p id="login-texto">Entra con Google para ver tus canciones.</p>
+        </div>
+        <button id="btn-login" class="boton principal" type="button">Conectar con Google</button>
+      </div>
+
+      <nav class="accesos" aria-label="Accesos rápidos">
+        <a href="#gustadas"><svg aria-hidden="true"><use href="#i-corazon"/></svg><span>Me gusta<small id="total-gustadas">0 canciones</small></span></a>
+        <a href="#biblioteca"><svg aria-hidden="true"><use href="#i-nota"/></svg><span>Biblioteca<small id="total-biblioteca">0 canciones</small></span></a>
+      </nav>
+
+      <div class="bloque">
+        <h2>Escuchado hace poco</h2>
+        <ul id="lista-recientes" class="carrusel"></ul>
+        <p class="vacio">Lo que escuches aparecerá aquí.</p>
+      </div>
+
+      <div class="bloque">
+        <h2>Añadidas hace poco</h2>
+        <ul id="lista-nuevas"></ul>
+        <p class="vacio">Añade tu primer MP3 desde Biblioteca.</p>
+      </div>
+    </section>
+
+    <section id="buscador" class="pantalla" aria-labelledby="buscador-titulo">
+      <h1 id="buscador-titulo">Buscar</h1>
+      <div class="busqueda" role="search">
+        <label class="campo">
+          <svg aria-hidden="true"><use href="#i-buscar"/></svg>
+          <span class="oculto">Canción o artista</span>
+          <input id="input-busqueda" type="search" placeholder="Canción o artista" autocomplete="off" enterkeyhint="search">
+        </label>
+        <button id="btn-buscar" class="boton principal" type="button">Buscar</button>
+      </div>
+      <p id="estado-busqueda" class="estado" role="status"></p>
+      <ul id="resultados"></ul>
+      <p id="resultados-vacio" class="vacio">Busca por canción, artista o álbum en tu biblioteca.</p>
+    </section>
+
+    <section id="biblioteca" class="pantalla" aria-labelledby="biblioteca-titulo">
+      <div class="titular">
+        <div>
+          <h1 id="biblioteca-titulo">Biblioteca</h1>
+          <p id="resumen" class="resumen">0 canciones</p>
+        </div>
+        <button id="btn-anadir" class="boton" type="button"><svg aria-hidden="true"><use href="#i-mas"/></svg>Añadir MP3</button>
+      </div>
+      <div class="acciones">
+        <button id="btn-reproducir-todo" class="boton principal" type="button"><svg aria-hidden="true"><use href="#i-play"/></svg>Reproducir</button>
+        <button id="btn-aleatorio-todo" class="icono" type="button" aria-label="Reproducir en aleatorio"><svg aria-hidden="true"><use href="#i-aleatorio"/></svg></button>
+        <button id="btn-actualizar" class="icono" type="button" aria-label="Actualizar biblioteca"><svg aria-hidden="true"><use href="#i-actualizar"/></svg></button>
+        <label class="campo">
+          <svg aria-hidden="true"><use href="#i-buscar"/></svg>
+          <span class="oculto">Buscar en la biblioteca</span>
+          <input id="input-filtro" type="search" placeholder="Buscar en la biblioteca" autocomplete="off">
+        </label>
+      </div>
+      <div class="filtros" role="radiogroup" aria-label="Filtrar canciones">
+        <label><input id="filtro-todas" type="radio" name="filtro" checked><span>Todas</span></label>
+        <label><input id="filtro-descargadas" type="radio" name="filtro"><span>Descargadas</span></label>
+      </div>
+      <p id="estado" class="estado" role="status">Sin conectar</p>
+      <ul id="lista-canciones"></ul>
+      <p id="biblioteca-vacia" class="vacio">Aún no hay canciones. Pulsa «Añadir MP3» para subir la primera.</p>
+    </section>
+
+    <section id="gustadas" class="pantalla" aria-labelledby="gustadas-titulo">
+      <h1 id="gustadas-titulo">Me gusta</h1>
+      <p id="resumen-gustadas" class="resumen">0 canciones</p>
+      <div class="acciones">
+        <button id="btn-reproducir-gustadas" class="boton principal" type="button"><svg aria-hidden="true"><use href="#i-play"/></svg>Reproducir</button>
+        <button id="btn-aleatorio-gustadas" class="icono" type="button" aria-label="Reproducir en aleatorio"><svg aria-hidden="true"><use href="#i-aleatorio"/></svg></button>
+      </div>
+      <ul id="lista-gustadas"></ul>
+      <p id="gustadas-vacia" class="vacio">Toca el corazón de una canción para guardarla aquí.</p>
+    </section>
+
+    <section id="ajustes" class="pantalla" aria-labelledby="ajustes-titulo">
+      <h1 id="ajustes-titulo">Ajustes</h1>
+      <div class="bloque">
+        <h2>Fondo</h2>
+        <div class="fondos" role="radiogroup" aria-label="Fondo">
+          <label class="muestra"><input id="fondo-onix" type="radio" name="fondo" checked><span style="background-image: url('fondos/onix.webp')"></span>Ónix</label>
+          <label class="muestra"><input id="fondo-seda" type="radio" name="fondo"><span style="background-image: url('fondos/seda.webp')"></span>Seda</label>
+          <label class="muestra"><input id="fondo-aurora" type="radio" name="fondo"><span style="background-image: url('fondos/aurora.webp')"></span>Aurora</label>
+          <label class="muestra"><input id="fondo-cumbres" type="radio" name="fondo"><span style="background-image: url('fondos/cumbres.webp')"></span>Cumbres</label>
+          <label class="muestra"><input id="fondo-levante" type="radio" name="fondo"><span style="background-image: url('fondos/levante.webp')"></span>Levante</label>
+          <label class="muestra"><input id="fondo-cosmos" type="radio" name="fondo"><span style="background-image: url('fondos/cosmos.webp')"></span>Cosmos</label>
+          <label class="muestra"><input id="fondo-negro" type="radio" name="fondo"><span></span>Negro</label>
+          <label class="muestra"><input id="fondo-cancion" type="radio" name="fondo"><span style="background-image: linear-gradient(160deg, #1d4a45, #27324f)"><svg aria-hidden="true"><use href="#i-nota"/></svg></span>Portada</label>
+          <label class="muestra"><input id="fondo-foto" type="radio" name="fondo"><span><svg aria-hidden="true"><use href="#i-mas"/></svg></span>Tu foto</label>
+        </div>
+        <input id="input-foto" type="file" accept="image/*" hidden>
+      </div>
+      <div class="bloque">
+        <h2>Apariencia</h2>
+        <div class="grupo">
+          <div class="ajuste apilado">
+            <div>Brillo del fondo</div>
+            <div class="opciones" role="radiogroup" aria-label="Brillo del fondo"><label><input id="brillo-oscuro" type="radio" name="brillo"><span>Oscuro</span></label><label><input id="brillo-medio" type="radio" name="brillo" checked><span>Medio</span></label><label><input id="brillo-vivo" type="radio" name="brillo"><span>Vivo</span></label></div>
+          </div>
+          <div class="ajuste apilado">
+            <div>Color de detalle</div>
+            <div class="opciones" role="radiogroup" aria-label="Color de detalle"><label><input id="acento-menta" type="radio" name="acento" aria-label="Menta" checked><span class="color" style="--color: #b9f3c9"></span></label><label><input id="acento-blanco" type="radio" name="acento" aria-label="Blanco"><span class="color" style="--color: #ffffff"></span></label><label><input id="acento-cielo" type="radio" name="acento" aria-label="Cielo"><span class="color" style="--color: #a9d6ff"></span></label><label><input id="acento-lila" type="radio" name="acento" aria-label="Lila"><span class="color" style="--color: #d6c2ff"></span></label><label><input id="acento-coral" type="radio" name="acento" aria-label="Coral"><span class="color" style="--color: #ffb4a2"></span></label><label><input id="acento-ambar" type="radio" name="acento" aria-label="Ámbar"><span class="color" style="--color: #ffd884"></span></label></div>
+          </div>
+        <label class="ajuste">
+          <span>Fondo desenfocado<small>Suaviza la imagen para que destaque la música.</small></span>
+          <input id="ajuste-desenfoque" class="interruptor" type="checkbox" role="switch">
+        </label>
+        <label class="ajuste">
+          <span>Fondo en movimiento<small>La imagen se desplaza muy despacio.</small></span>
+          <input id="ajuste-movimiento" class="interruptor" type="checkbox" role="switch">
+        </label>
+        </div>
+      </div>
+      <div class="bloque">
+        <h2>Google Drive</h2>
+        <div class="grupo">
+        <div class="ajuste">
+          <div>Cuenta<small id="estado-drive">Sin conectar</small></div>
+          <button id="btn-reconectar" class="boton" type="button">Conectar</button>
+        </div>
+        <div class="ajuste">
+          <div>Última actualización<small id="ultima-actualizacion">Nunca</small></div>
+          <button id="btn-actualizar-ajustes" class="boton" type="button">Actualizar</button>
+        </div>
+        </div>
+      </div>
+      <div class="bloque">
+        <h2>Reproducción</h2>
+        <div class="grupo">
+        <label class="ajuste">
+          <span>Reproducción continua<small>Al acabar una canción, pasa a la siguiente.</small></span>
+          <input id="ajuste-continuar" class="interruptor" type="checkbox" role="switch" checked>
+        </label>
+        </div>
+      </div>
+      <div class="bloque">
+        <h2>Descargas</h2>
+        <div class="grupo">
+        <label class="ajuste">
+          <span>Descargar las que me gustan<small>Se guardan en este dispositivo al tocar el corazón.</small></span>
+          <input id="ajuste-descargar-gustadas" class="interruptor" type="checkbox" role="switch">
+        </label>
+        <div class="ajuste">
+          <div>Espacio usado<small id="espacio-usado">0 MB</small></div>
+          <button id="btn-borrar-descargas" class="boton" type="button">Borrar</button>
+        </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <div class="inferior">
+    <aside id="barra" class="barra cristal" aria-label="Reproductor">
+      <a class="actual" href="#reproductor" aria-label="Abrir reproductor">
+        <img id="portada-actual" class="portada" alt="" hidden>
+        <span class="datos">
+          <span id="cancion-actual" class="titulo corte">Nada en reproducción</span>
+          <span id="detalle-actual" class="detalle corte"></span>
+        </span>
+      </a>
+      <div>
+        <div class="botones">
+          <button id="btn-aleatorio" class="icono extra" type="button" aria-label="Aleatorio"><svg aria-hidden="true"><use href="#i-aleatorio"/></svg></button>
+          <button id="btn-anterior" class="icono extra" type="button" aria-label="Anterior"><svg aria-hidden="true"><use href="#i-anterior"/></svg></button>
+          <button id="btn-play" class="icono play" type="button" aria-label="Reproducir"><svg class="reanudar" aria-hidden="true"><use href="#i-play"/></svg><svg class="pausa" aria-hidden="true"><use href="#i-pausa"/></svg></button>
+          <button id="btn-siguiente" class="icono" type="button" aria-label="Siguiente"><svg aria-hidden="true"><use href="#i-siguiente"/></svg></button>
+          <button id="btn-repetir" class="icono extra" type="button" aria-label="Repetir"><svg aria-hidden="true"><use href="#i-repetir"/></svg></button>
+        </div>
+        <div class="tiempo">
+          <span id="tiempo-actual">0:00</span>
+          <input id="progreso" type="range" min="0" max="100" step="0.1" value="0" aria-label="Posición">
+          <span id="tiempo-total">0:00</span>
+        </div>
+      </div>
+      <div class="extra volumen">
+        <button id="btn-gustar" class="icono gustar" type="button" aria-label="Me gusta" aria-pressed="false"><svg aria-hidden="true"><use href="#i-corazon"/></svg></button>
+        <svg aria-hidden="true"><use href="#i-volumen"/></svg>
+        <input id="volumen" type="range" min="0" max="100" value="100" style="--avance: 100%" aria-label="Volumen">
+        <a class="icono" href="#reproductor" aria-label="Abrir reproductor"><svg aria-hidden="true"><use href="#i-abrir"/></svg></a>
+      </div>
+    </aside>
+
+    <nav class="menu cristal" aria-label="Principal">
+      <a class="ir-inicio" href="#inicio"><svg aria-hidden="true"><use href="#i-inicio"/></svg>Inicio</a>
+      <a class="ir-buscador" href="#buscador"><svg aria-hidden="true"><use href="#i-buscar"/></svg>Buscar</a>
+      <a class="ir-biblioteca" href="#biblioteca"><svg aria-hidden="true"><use href="#i-biblioteca"/></svg>Biblioteca</a>
+      <a class="ir-gustadas" href="#gustadas"><svg aria-hidden="true"><use href="#i-corazon"/></svg>Me gusta</a>
+      <a class="ir-ajustes" href="#ajustes"><svg aria-hidden="true"><use href="#i-ajustes"/></svg>Ajustes</a>
+    </nav>
+  </div>
+
+  <section id="reproductor" class="reproductor" aria-label="Reproductor grande">
+    <header>
+      <a id="btn-cerrar" class="icono" href="#biblioteca" aria-label="Cerrar reproductor"><svg aria-hidden="true"><use href="#i-cerrar"/></svg></a>
+      <span>Reproduciendo</span>
+      <button id="btn-borrar-cancion" class="icono" type="button" aria-label="Borrar canción"><svg aria-hidden="true"><use href="#i-papelera"/></svg></button>
+    </header>
+    <div class="grande">
+      <img id="portada-grande" class="portada" alt="" hidden>
+    </div>
+    <div class="panel cristal">
+      <div class="cancion">
+        <div>
+          <h2 id="cancion-grande" class="corte">Nada en reproducción</h2>
+          <p id="detalle-grande" class="detalle corte"></p>
+        </div>
+        <button id="btn-gustar-grande" class="icono gustar" type="button" aria-label="Me gusta" aria-pressed="false"><svg aria-hidden="true"><use href="#i-corazon"/></svg></button>
+      </div>
+      <div class="tiempo">
+        <input id="progreso-grande" type="range" min="0" max="100" step="0.1" value="0" aria-label="Posición">
+        <span id="tiempo-actual-grande">0:00</span>
+        <span id="tiempo-total-grande">0:00</span>
+      </div>
+      <div class="botones">
+        <button id="btn-aleatorio-grande" class="icono" type="button" aria-label="Aleatorio"><svg aria-hidden="true"><use href="#i-aleatorio"/></svg></button>
+        <button id="btn-anterior-grande" class="icono" type="button" aria-label="Anterior"><svg aria-hidden="true"><use href="#i-anterior"/></svg></button>
+        <button id="btn-play-grande" class="icono play" type="button" aria-label="Reproducir"><svg class="reanudar" aria-hidden="true"><use href="#i-play"/></svg><svg class="pausa" aria-hidden="true"><use href="#i-pausa"/></svg></button>
+        <button id="btn-siguiente-grande" class="icono" type="button" aria-label="Siguiente"><svg aria-hidden="true"><use href="#i-siguiente"/></svg></button>
+        <button id="btn-repetir-grande" class="icono" type="button" aria-label="Repetir"><svg aria-hidden="true"><use href="#i-repetir"/></svg></button>
+      </div>
+    </div>
+  </section>
+
+  <audio id="audio"></audio>
+
+  <template id="plantilla-cancion">
+    <li class="fila">
+      <button class="reproducir" type="button">
+        <img class="portada" alt="">
+        <span class="datos"><span class="titulo corte"></span><span class="detalle corte"></span></span>
+      </button>
+      <span class="duracion"></span>
+      <button class="icono gustar" type="button" aria-label="Me gusta" aria-pressed="false"><svg aria-hidden="true"><use href="#i-corazon"/></svg></button>
+      <button class="icono descargar" type="button" aria-label="Descargar"><svg class="pendiente" aria-hidden="true"><use href="#i-descargar"/></svg><svg class="hecho" aria-hidden="true"><use href="#i-hecho"/></svg></button>
+    </li>
+  </template>
+
+  <template id="plantilla-tarjeta">
+    <li class="tarjeta">
+      <button class="reproducir" type="button">
+        <img class="portada" alt="">
+        <span class="titulo corte"></span>
+        <span class="detalle corte"></span>
+      </button>
+    </li>
+  </template>
+
+  <input id="input-mp3" type="file" accept=".mp3,audio/mpeg" multiple hidden>
+  <div id="aviso" class="aviso cristal" role="status" hidden></div>
+
+  <script type="module" src="app.js"></script>
+</body>
+</html>
