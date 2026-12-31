@@ -1,9 +1,11 @@
 #!/usr/bin/env python3
 import json
 import os
+import re
 import subprocess
 import sys
 import tempfile
+import urllib.request
 from datetime import datetime, timezone
 from io import BytesIO
 from pathlib import Path
@@ -20,20 +22,48 @@ def safe_title(title: str) -> str:
     return keep.strip()[:80] or "audio"
 
 
-def get_metadata(url: str, cookies_file):
-    cmd = ["yt-dlp", "--skip-download", "--print", "%(id)s", "--print", "%(title)s", url]
+def split_artist_title(title: str):
+    t = re.sub(r"\s*[\(\[]\s*(official|lyric|audio|video|hd|hq|remaster(ed)?|live|acoustic).*?[\)\]]", "", title, flags=re.I).strip()
+    if " - " in t:
+        a, r = t.split(" - ", 1)
+        return a.strip(), r.strip()
+    return "", t.strip()
+
+
+def yt_dlp_flat(url: str, cookies_file):
+    cmd = ["yt-dlp", "--flat-playlist", "--dump-json", url]
     if cookies_file:
         cmd += ["--cookies", str(cookies_file)]
-    out = subprocess.check_output(cmd, text=True).strip().splitlines()
-    video_id = out[0].strip() if out else ""
-    title = out[1].strip() if len(out) > 1 else video_id
-    return video_id, title
+    out = subprocess.check_output(cmd, text=True)
+    entries = []
+    for line in out.splitlines():
+        line = line.strip()
+        if not line:
+            continue
+        try:
+            data = json.loads(line)
+        except Exception:
+            continue
+        if data.get("_type") == "playlist":
+            for e in data.get("entries", []) or []:
+                if e and e.get("id"):
+                    entries.append({"id": e["id"], "title": e.get("title") or e["id"]})
+        elif data.get("id"):
+            entries.append({"id": data["id"], "title": data.get("title") or data["id"]})
+    seen, result = set(), []
+    for e in entries:
+        if e["id"] in seen:
+            continue
+        seen.add(e["id"])
+        result.append(e)
+    return result
 
 
-def download_mp3(url: str, cookies_file, workdir: Path, video_id: str) -> Path:
+def download_mp3(video_id, cookies_file, workdir: Path):
+    url = f"https://www.youtube.com/watch?v={video_id}"
     outtmpl = str(workdir / f"{video_id}.%(ext)s")
     cmd = ["yt-dlp", "-x", "--audio-format", "mp3", "--audio-quality", "192K",
-           "--no-playlist", "-o", outtmpl, url]
+           "--no-playlist", "--write-info-json", "-o", outtmpl, url]
     if cookies_file:
         cmd += ["--cookies", str(cookies_file)]
     subprocess.run(cmd, check=True)
@@ -43,7 +73,53 @@ def download_mp3(url: str, cookies_file, workdir: Path, video_id: str) -> Path:
         if not found:
             raise RuntimeError("yt-dlp no generó ningún MP3")
         mp3 = found[0]
-    return mp3
+    info_path = workdir / f"{video_id}.info.json"
+    info = {}
+    if info_path.exists():
+        try:
+            info = json.loads(info_path.read_text())
+        except Exception:
+            info = {}
+    return mp3, info
+
+
+def list_drive_files(drive, folder_id):
+    files, token = [], None
+    while True:
+        p = {"q": f"'{folder_id}' in parents and trashed = false",
+             "fields": "nextPageToken,files(id,name,mimeType,size)",
+             "pageSize": 1000}
+        if token:
+            p["pageToken"] = token
+        res = drive.files().list(**p).execute()
+        files.extend(res.get("files", []))
+        token = res.get("nextPageToken")
+        if not token:
+            break
+    return files
+
+
+def existing_video_ids(files):
+    ids = set()
+    for f in files:
+        m = re.search(r"\[([^\]]+)\]\.mp3$", f["name"])
+        if m:
+            ids.add(m.group(1))
+    return ids
+
+
+def download_cover(url, workdir: Path):
+    if not url:
+        return None
+    try:
+        with urllib.request.urlopen(url, timeout=15) as r:
+            data = r.read()
+        p = workdir / "cover.jpg"
+        p.write_bytes(data)
+        return p
+    except Exception as e:
+        print(f"  portada fallida: {e}")
+        return None
 
 
 def main():
@@ -66,11 +142,11 @@ def main():
             cookies_file = tmp_path / "cookies.txt"
             cookies_file.write_text(cookies_txt)
 
-        print("→ Obteniendo metadatos…")
-        video_id, title = get_metadata(url, cookies_file)
-        if not video_id:
-            raise RuntimeError("No se pudo obtener el ID del vídeo")
-        print(f"  video_id={video_id} title={title}")
+        print("→ Obteniendo entradas…")
+        entries = yt_dlp_flat(url, cookies_file)
+        if not entries:
+            print("No se encontraron vídeos."); sys.exit(1)
+        print(f"  {len(entries)} vídeos encontrados")
 
         creds = Credentials(
             token=None,
@@ -82,65 +158,66 @@ def main():
         )
         drive = build("drive", "v3", credentials=creds, cache_discovery=False)
 
-        existing = drive.files().list(
-            q=f"name contains '[{video_id}]' and '{folder_id}' in parents and trashed = false",
-            fields="files(id, name)", pageSize=10,
-        ).execute().get("files", [])
-        if existing:
-            print(f"⚠️ Ya existe: {existing[0]['name']} — saltando.")
-            sys.exit(0)
+        files = list_drive_files(drive, folder_id)
+        existing = existing_video_ids(files)
 
-        print("→ Descargando audio…")
-        mp3_path = download_mp3(url, cookies_file, tmp_path, video_id)
-
-        final_name = f"{safe_title(title)} [{video_id}].mp3"
-        print(f"→ Subiendo a Drive como «{final_name}»…")
-        media = MediaFileUpload(str(mp3_path), mimetype="audio/mpeg", resumable=True)
-        uploaded = drive.files().create(
-            body={"name": final_name, "parents": [folder_id]},
-            media_body=media,
-            fields="id, name, size",
-        ).execute()
-        print(f"  subido: id={uploaded['id']} size={uploaded['size']}")
-
-        libs = drive.files().list(
-            q=f"name = 'library.json' and '{folder_id}' in parents and trashed = false",
-            fields="files(id)", pageSize=10,
-        ).execute().get("files", [])
-
-        if libs:
-            lib_id = libs[0]["id"]
-            raw = drive.files().get_media(fileId=lib_id).execute()
+        ok = fail = 0
+        for e in entries:
+            vid = e["id"]
+            if vid in existing:
+                print(f"⚠️ Ya existe {vid} — saltando.")
+                continue
+            print(f"→ Descargando {vid} ({e.get('title','')})…")
             try:
-                library = json.loads(raw) if raw else []
-            except Exception:
-                library = []
-        else:
-            lib_id = None
-            library = []
+                mp3, info = download_mp3(vid, cookies_file, tmp_path)
+                raw_title = info.get("title") or e.get("title") or vid
+                artist_guess, title_clean = split_artist_title(raw_title)
+                artist = info.get("artist") or info.get("uploader") or artist_guess
+                album = info.get("album") or ""
+                duration = int(info.get("duration") or 0)
+                description = json.dumps({
+                    "titulo": title_clean,
+                    "artista": artist,
+                    "album": album,
+                    "duracion": duration,
+                }, ensure_ascii=False)
 
-        library.append({
-            "title": safe_title(title),
-            "file": final_name,
-            "size": int(uploaded["size"]),
-            "video_id": video_id,
-            "added_at": datetime.now(timezone.utc).isoformat().replace("+00:00", "Z"),
-        })
+                final_name = f"{safe_title(title_clean)} [{vid}].mp3"
+                media = MediaFileUpload(str(mp3), mimetype="audio/mpeg", resumable=True)
+                uploaded = drive.files().create(
+                    body={"name": final_name, "parents": [folder_id], "description": description},
+                    media_body=media,
+                    fields="id, name, size",
+                ).execute()
+                print(f"  subido {final_name}")
 
-        content = json.dumps(library, ensure_ascii=False, indent=2).encode("utf-8")
-        media_json = MediaFileUpload(BytesIO(content), mimetype="application/json")
+                thumb = info.get("thumbnail")
+                if thumb:
+                    cover = download_cover(thumb, tmp_path)
+                    if cover:
+                        try:
+                            cm = MediaFileUpload(str(cover), mimetype="image/jpeg", resumable=True)
+                            drive.files().create(
+                                body={
+                                    "name": f"portada {uploaded['id']}.jpg",
+                                    "parents": [folder_id],
+                                    "appProperties": {"portada": uploaded["id"]},
+                                },
+                                media_body=cm,
+                                fields="id",
+                            ).execute()
+                        except Exception as ce:
+                            print(f"  cover upload failed: {ce}")
 
-        if lib_id:
-            drive.files().update(fileId=lib_id, media_body=media_json).execute()
-            print("→ library.json actualizado")
-        else:
-            drive.files().create(
-                body={"name": "library.json", "parents": [folder_id]},
-                media_body=media_json,
-            ).execute()
-            print("→ library.json creado")
+                existing.add(vid)
+                ok += 1
+            except Exception as ex:
+                fail += 1
+                print(f"  ❌ Error con {vid}: {ex}")
 
-    print("✅ Listo")
+        if ok == 0 and fail > 0:
+            print("❌ Todas fallaron"); sys.exit(1)
+        print(f"✅ Listo. {ok} nuevas, {fail} fallidas")
 
 
 if __name__ == "__main__":
